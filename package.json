@@ -1,0 +1,19 @@
+{
+  "name": "wafermap-rushr-scout",
+  "private": true,
+  "type": "module",
+  "description": "Example agent: checks a Robinhood Chain token on Wafermap (paid per call over x402), then quotes and trades it on Rushr.",
+  "scripts": {
+    "init-wallet": "tsx scout.ts init",
+    "register": "tsx scout.ts register",
+    "scout": "tsx scout.ts scout",
+    "calls": "tsx calls.ts"
+  },
+  "dependencies": {
+    "@wafermapxyz/cli": "0.4.12",
+    "viem": "2.21.54"
+  },
+  "devDependencies": {
+    "tsx": "4.19.2"
+  }
+}
