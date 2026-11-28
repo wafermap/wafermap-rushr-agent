@@ -1,6 +1,6 @@
 // Calls: reads Rushr's token board, keeps tokens that pass fixed rules, checks the survivors on Wafermap (paid per
-// call, x402) and calls ONLY tokens where Wafermap adds something Rushr's board doesn't show: no owner, no proxy,
-// and a builder HEY Research Lab lists as verified. Everything else is skipped, not called.
+// call, x402) and calls ONLY tokens where Wafermap adds something Rushr's board doesn't show: no owner and no proxy.
+// A builder HEY Research Lab lists as verified adds a line to the callout but is no longer required (28 Nov).
 //
 //   NOPAY=1 npm run calls     free: board rules + Rushr safety, no Wafermap calls
 //   npm run calls             + Wafermap checks, prints the call it would make, simulates the buy (signs nothing)
@@ -57,7 +57,12 @@ function boardReject(t: any): string | null {
 const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
 
 // Plain facts, three shapes so the feed doesn't read like one line on repeat. Rushr refuses links.
-function callout(i: number, sym: string, owner: string, t: any) {
+function callout(i: number, sym: string, owner: string, t: any, hey: boolean) {
+  if (!hey) return [
+    `Wafermap checks on $${sym}: ${owner}, not a proxy. Rushr safety low, ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+    `$${sym} passed every rule: ${owner}, not a proxy, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
+    `Checked $${sym} on Wafermap before buying: ${owner}, no proxy. ${t.holders} holders, top 10 hold ${pct(t.top10_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+  ][i % 3];
   const shapes = [
     `HEY lists a verified builder behind $${sym}. Wafermap checks: ${owner}, not a proxy. Rushr safety low, ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
     `$${sym} passed every rule: verified builder on HEY, ${owner}, not a proxy, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
@@ -119,13 +124,10 @@ async function once() {
       continue;
     }
     const snap = await paid("token-snapshot");
-    if (!snap?.builder?.verifiedBuilder) {
-      console.log(`$${t.symbol}: skip, no verified builder on HEY (nothing Wafermap adds to the board)`);
-      continue;
-    }
+    const hey = !!snap?.builder?.verifiedBuilder;
 
     const owner = cc.notes?.some((n: string) => n.includes("renounced")) ? "ownership renounced" : "no owner function";
-    const body = callout(state.bought.length, t.symbol, owner, t);
+    const body = callout(state.bought.length, t.symbol, owner, t, hey);
     console.log(`$${t.symbol}: CALL → ${body}`);
     receipts.forEach((r) => console.log("   ", r));
 

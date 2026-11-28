@@ -25,7 +25,7 @@ Add `CALLOUT="…"` to post a callout after a live buy (no links: Rushr refuses 
 
 ## Calls
 
-The scout calls a token only when Wafermap adds something the Rushr board doesn't show: no owner, not a proxy, and a builder HEY Research Lab lists as verified. Everything else is skipped.
+The scout calls a token only when Wafermap adds something the Rushr board doesn't show: no owner and not a proxy. If HEY Research Lab lists the builder as verified, the callout says so. Everything else is skipped.
 
 ```bash
 NOPAY=1 npm run calls        # free: board rules + Rushr safety
