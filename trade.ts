@@ -1,6 +1,6 @@
 // One Rushr buy from the agent's own wallet: quote, simulated build, tx.to check, fresh build, approvals, send,
 // then the curve fee (only to Rushr's treasury). Shared by scout.ts and calls.ts.
-import { createPublicClient, createWalletClient, defineChain, http, parseEther, type Hex } from "viem";
+import { createPublicClient, createWalletClient, defineChain, fallback, http, parseEther, type Hex } from "viem";
 import type { PrivateKeyAccount } from "viem/accounts";
 
 export const RUSHR = "https://api.rushr.trade";
@@ -8,8 +8,10 @@ export const robinhood = defineChain({
   id: 4663,
   name: "Robinhood Chain",
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-  rpcUrls: { default: { http: ["https://rpc.mainnet.chain.robinhood.com"] } },
+  rpcUrls: { default: { http: ["https://robinhood.drpc.org", "https://rpc.mainnet.chain.robinhood.com"] } },
 });
+// The official RPC is unreachable from some networks, so a public mirror goes first.
+const rpc = fallback(robinhood.rpcUrls.default.http.map((u) => http(u)));
 const UNIVERSAL_ROUTER = "0x204faca1764b154221e35c0d20abb3c525710498";
 const RUSHR_TREASURY = "0x2ae062c61a757b66d3039154a6e965aa48cd75f3";
 
@@ -41,8 +43,8 @@ export async function buy(account: PrivateKeyAccount, rk: string, token: string,
 
   const fresh = await rushr("/v1/trade/build", { body, key: rk });
   if (String(fresh.tx.to).toLowerCase() !== expectTo) return { ok: false, reason: `tx.to changed to ${fresh.tx.to}` };
-  const pub = createPublicClient({ chain: robinhood, transport: http() });
-  const wallet = createWalletClient({ account, chain: robinhood, transport: http() });
+  const pub = createPublicClient({ chain: robinhood, transport: rpc });
+  const wallet = createWalletClient({ account, chain: robinhood, transport: rpc });
   for (const a of fresh.approvals ?? []) {
     const h = await wallet.sendTransaction({ to: a.tx.to, data: a.tx.data, value: BigInt(a.tx.value ?? 0) });
     await pub.waitForTransactionReceipt({ hash: h });

@@ -8,7 +8,7 @@
 //   EVERY=15 ...              repeat every 15 minutes until stopped (Ctrl+C)
 //
 // Hard caps (state in calls-state.json): Wafermap $0.01 per payment and $0.20 per day (enforced by the SDK),
-// 3 tokens checked per run, 2 buys per UTC day, 0.003 ETH in buys in total. Change them here, nowhere else.
+// 3 tokens checked per run, 2 buys per UTC day, 0.0066 ETH in buys in total. Change them here, nowhere else.
 import { readFileSync, writeFileSync, appendFileSync, existsSync } from "node:fs";
 import { Wafermap } from "@wafermapxyz/cli";
 import { parseEther, formatEther, type Hex } from "viem";
@@ -16,7 +16,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { buy, rushr } from "./trade";
 
 const ETH_PER_CALL = "0.0003";
-const CAPS = { checksPerRun: Number(process.env.MAX ?? 3), buysPerDay: 2, totalEth: "0.003", wafermapPerDay: 0.2 };
+const CAPS = { checksPerRun: Number(process.env.MAX ?? 3), buysPerDay: 2, totalEth: "0.0066", wafermapPerDay: 0.2 };
 
 // Free rules, read from Rushr's board. Only survivors cost money.
 const RULES = { minHolders: 100, maxTop10Pct: 30, maxDevPct: 5, maxBundledPct: 10, maxSnipersPct: 10, minTrades24h: 20, minMarketCapUsd: 10_000 };

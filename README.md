@@ -34,7 +34,7 @@ LIVE=1 npm run calls         # + buys 0.0003 ETH by rule, then posts the callout
 LIVE=1 EVERY=15 npm run calls  # repeat every 15 minutes
 ```
 
-Caps: Wafermap $0.01 per payment and $0.20 per day, 3 tokens checked per run, 2 buys per UTC day, 0.003 ETH in buys in total. Tokens named after listed stocks or big brands are never called.
+Caps: Wafermap $0.01 per payment and $0.20 per day, 3 tokens checked per run, 2 buys per UTC day, 0.0066 ETH in buys in total. Tokens named after listed stocks or big brands are never called.
 
 ## License
 
