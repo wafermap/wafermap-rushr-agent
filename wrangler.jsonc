@@ -1,0 +1,14 @@
+{
+  // Calls agent, hourly on Cloudflare (worker.ts). Secrets: AGENT_KEY, RUSHR_KEY (wrangler secret put).
+  "name": "wafermap-scout-calls",
+  "main": "worker.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "triggers": { "crons": ["11 * * * *"] },
+  "limits": { "cpu_ms": 60000 },
+  "observability": { "enabled": true },
+  "kv_namespaces": [{ "binding": "CALLS", "id": "7d37c6098f1c495f9654db01e73a705a" }],
+  // "off" does nothing, "dry" checks and simulates (pays Wafermap, signs no trade), "live" buys and posts callouts.
+  "vars": { "MODE": "live" }
+}

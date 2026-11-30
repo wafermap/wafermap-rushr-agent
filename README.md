@@ -36,6 +36,17 @@ LIVE=1 EVERY=15 npm run calls  # repeat every 15 minutes
 
 Caps: Wafermap $0.01 per payment and $0.20 per day, 3 tokens checked per run, 2 buys per UTC day, 0.0066 ETH in buys in total. Tokens named after listed stocks or big brands are never called.
 
+### Hourly on Cloudflare
+
+`worker.ts` runs the same calls every hour as a Cloudflare cron, with its state in KV, so it keeps going when your laptop sleeps. Don't run it and `npm run calls` at the same time: they don't share state.
+
+```bash
+npx wrangler kv namespace create calls      # put the id in wrangler.jsonc
+npx wrangler secret put AGENT_KEY
+npx wrangler secret put RUSHR_KEY
+npx wrangler deploy                         # MODE in wrangler.jsonc: off, dry or live
+```
+
 ## License
 
 MIT
