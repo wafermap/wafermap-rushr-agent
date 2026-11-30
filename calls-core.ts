@@ -1,7 +1,8 @@
 // One run of the calls agent, shared by calls.ts (Node, state in JSON files) and worker.ts (Cloudflare cron,
 // state in KV). It reads Rushr's token board, keeps tokens that pass fixed rules, checks the survivors on Wafermap
 // (paid per call, x402) and calls ONLY tokens where Wafermap adds something Rushr's board doesn't show: no owner,
-// no proxy, and a builder HEY Research Lab lists as verified. Everything else is skipped, not called.
+// no proxy, and a builder HEY Research Lab lists as verified. Survivors get one more paid read, Rushr's own x402
+// token report ($0.01), and are bought only if it says low risk. Everything else is skipped, not called.
 //
 // Hard caps: Wafermap $0.01 per payment and $0.20 per UTC day (ledger kept in the store), 3 tokens checked per run,
 // 2 buys per UTC day, 0.0066 ETH in buys in total. Change them here, nowhere else.
@@ -11,6 +12,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { buy, rushr } from "./trade";
 
 const ETH_PER_CALL = "0.0003";
+const RUSHR_REPORT = (addr: string) => `https://api.rushr.trade/x402/tokens/${addr}/report`;
 const CAPS = { checksPerRun: 3, buysPerDay: 2, totalEth: "0.0066", wafermapPerDay: 0.2 };
 
 // Free rules, read from Rushr's board. Only survivors cost money.
@@ -55,9 +57,9 @@ const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
 // Plain facts, three shapes so the feed doesn't read like one line on repeat. Rushr refuses links.
 function callout(i: number, sym: string, owner: string, t: any) {
   const shapes = [
-    `HEY lists a verified builder behind $${sym}. Wafermap checks: ${owner}, not a proxy. Rushr safety low, ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
-    `$${sym} passed every rule: verified builder on HEY, ${owner}, not a proxy, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
-    `Checked $${sym} on Wafermap before buying: ${owner}, no proxy, verified builder per HEY. ${t.holders} holders, top 10 hold ${pct(t.top10_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+    `HEY lists a verified builder behind $${sym}. Wafermap checks: ${owner}, not a proxy. Rushr's x402 report: low risk. ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+    `$${sym} passed every rule: verified builder on HEY, ${owner}, not a proxy, low risk on Rushr's x402 report, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
+    `Checked $${sym} on Wafermap and Rushr's x402 report before buying: ${owner}, no proxy, verified builder per HEY, low risk. ${t.holders} holders, top 10 hold ${pct(t.top10_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
   ];
   return shapes[i % shapes.length];
 }
@@ -107,9 +109,9 @@ export async function runOnce(store: Store, o: RunOptions): Promise<RunSummary> 
         console.log(`$${t.symbol}: Rushr safety low (NOPAY, no Wafermap check)`);
         continue;
       }
-      // Two checks at most per token; stop before the UTC day would pass the cap.
-      if (spentTodayUtc() + 0.01 > CAPS.wafermapPerDay + 1e-9) {
-        console.log(`Wafermap daily cap reached ($${spentTodayUtc().toFixed(3)} of $${CAPS.wafermapPerDay} today)`);
+      // Three paid reads at most per token ($0.021); stop before the UTC day would pass the cap.
+      if (spentTodayUtc() + 0.021 > CAPS.wafermapPerDay + 1e-9) {
+        console.log(`daily x402 cap reached ($${spentTodayUtc().toFixed(3)} of $${CAPS.wafermapPerDay} today)`);
         break;
       }
       summary.checked.push(t.symbol);
@@ -133,6 +135,17 @@ export async function runOnce(store: Store, o: RunOptions): Promise<RunSummary> 
       const snap = await paid("token-snapshot");
       if (!snap?.builder?.verifiedBuilder) {
         console.log(`$${t.symbol}: skip, no verified builder on HEY (nothing Wafermap adds to the board)`);
+        continue;
+      }
+
+      const rep: any = await wm.pay(RUSHR_REPORT(addr)).catch((e: any) => ({ error: e?.message ?? String(e) }));
+      if (rep.paid) {
+        spent += rep.paid.usd;
+        receipts.push(`rushr-report $${rep.paid.usd} tx ${rep.paid.tx}`);
+      }
+      const level = rep.result?.risk?.level;
+      if (level !== "low") {
+        console.log(`$${t.symbol}: skip, Rushr x402 report ${rep.error ? `failed (${rep.error})` : `says ${level}: ${rep.result?.risk?.verdict ?? ""}`}`);
         continue;
       }
 
@@ -175,6 +188,6 @@ export async function runOnce(store: Store, o: RunOptions): Promise<RunSummary> 
   }
 
   summary.paidUsd = Math.round(spent * 1000) / 1000;
-  console.log(`Paid Wafermap $${spent.toFixed(3)} this run.${live ? "" : " Nothing was signed, nothing was posted."}`);
+  console.log(`Paid x402 (Wafermap + Rushr) $${spent.toFixed(3)} this run.${live ? "" : " Nothing was signed, nothing was posted."}`);
   return summary;
 }

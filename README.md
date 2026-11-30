@@ -25,7 +25,7 @@ Add `CALLOUT="…"` to post a callout after a live buy (no links: Rushr refuses 
 
 ## Calls
 
-The scout calls a token only when Wafermap adds something the Rushr board doesn't show: no owner, not a proxy, and a builder HEY Research Lab lists as verified. Everything else is skipped.
+The scout calls a token only when Wafermap adds something the Rushr board doesn't show: no owner, not a proxy, and a builder HEY Research Lab lists as verified. Those tokens get one more paid read, Rushr's own x402 token report ($0.01 in USDG), and are bought only if it says low risk. Everything else is skipped.
 
 ```bash
 NOPAY=1 npm run calls        # free: board rules + Rushr safety
@@ -34,7 +34,7 @@ LIVE=1 npm run calls         # + buys 0.0003 ETH by rule, then posts the callout
 LIVE=1 EVERY=15 npm run calls  # repeat every 15 minutes
 ```
 
-Caps: Wafermap $0.01 per payment and $0.20 per day, 3 tokens checked per run, 2 buys per UTC day, 0.0066 ETH in buys in total. Tokens named after listed stocks or big brands are never called.
+Caps: x402 (Wafermap and Rushr) $0.01 per payment and $0.20 per day, 3 tokens checked per run, 2 buys per UTC day, 0.0066 ETH in buys in total. Tokens named after listed stocks or big brands are never called.
 
 ### Hourly on Cloudflare
 
