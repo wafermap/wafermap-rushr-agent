@@ -1,7 +1,8 @@
 // One run of the calls agent, shared by calls.ts (Node, state in JSON files) and worker.ts (Cloudflare cron,
 // state in KV). It reads Rushr's token board, keeps tokens that pass fixed rules, checks the survivors on Wafermap
-// (paid per call, x402) and calls ONLY tokens where Wafermap adds something Rushr's board doesn't show: no owner,
-// no proxy, and a builder HEY Research Lab lists as verified. Survivors get one more paid read, Rushr's own x402
+// (paid per call, x402) and calls ONLY tokens where Wafermap adds something Rushr's board doesn't show: no owner and
+// no proxy. A builder HEY Research Lab lists as verified adds a line to the callout but is not required (since 1 Dec).
+// Survivors get one more paid read, Rushr's own x402
 // token report ($0.01), and are bought only if it says low risk. Everything else is skipped, not called.
 //
 // Hard caps: Wafermap $0.01 per payment and $0.20 per UTC day (ledger kept in the store), 3 tokens checked per run,
@@ -55,7 +56,12 @@ function boardReject(t: any): string | null {
 const pct = (n: number) => `${Math.round(n * 10) / 10}%`;
 
 // Plain facts, three shapes so the feed doesn't read like one line on repeat. Rushr refuses links.
-function callout(i: number, sym: string, owner: string, t: any) {
+function callout(i: number, sym: string, owner: string, t: any, hey: boolean) {
+  if (!hey) return [
+    `Wafermap checks on $${sym}: ${owner}, not a proxy. Rushr's x402 report: low risk. ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+    `$${sym} passed every rule: ${owner}, not a proxy, low risk on Rushr's x402 report, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
+    `Checked $${sym} on Wafermap and Rushr's x402 report before buying: ${owner}, no proxy, low risk. ${t.holders} holders, top 10 hold ${pct(t.top10_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
+  ][i % 3];
   const shapes = [
     `HEY lists a verified builder behind $${sym}. Wafermap checks: ${owner}, not a proxy. Rushr's x402 report: low risk. ${t.holders} holders, dev ${pct(t.dev_pct)}. Bought ${ETH_PER_CALL} ETH by rule. Not advice.`,
     `$${sym} passed every rule: verified builder on HEY, ${owner}, not a proxy, low risk on Rushr's x402 report, top 10 at ${pct(t.top10_pct)}, dev ${pct(t.dev_pct)}. Small buy, ${ETH_PER_CALL} ETH. Not advice.`,
@@ -133,10 +139,7 @@ export async function runOnce(store: Store, o: RunOptions): Promise<RunSummary> 
         continue;
       }
       const snap = await paid("token-snapshot");
-      if (!snap?.builder?.verifiedBuilder) {
-        console.log(`$${t.symbol}: skip, no verified builder on HEY (nothing Wafermap adds to the board)`);
-        continue;
-      }
+      const hey = !!snap?.builder?.verifiedBuilder;
 
       const rep: any = await wm.pay(RUSHR_REPORT(addr)).catch((e: any) => ({ error: e?.message ?? String(e) }));
       if (rep.paid) {
@@ -150,7 +153,7 @@ export async function runOnce(store: Store, o: RunOptions): Promise<RunSummary> 
       }
 
       const owner = cc.notes?.some((n: string) => n.includes("renounced")) ? "ownership renounced" : "no owner function";
-      const body = callout(state.bought.length, t.symbol, owner, t);
+      const body = callout(state.bought.length, t.symbol, owner, t, hey);
       console.log(`$${t.symbol}: CALL → ${body}`);
       receipts.forEach((r) => console.log("   ", r));
 
